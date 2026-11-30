@@ -1099,6 +1099,8 @@ void CDockWidget::emitTopLevelEventForWidget(CDockWidget* TopLevelDockWidget, bo
 //============================================================================
 void CDockWidget::emitTopLevelChanged(bool Floating)
 {
+	// Removing a sibling can leave one dock in the main container.
+	Floating = Floating && this->isFloating();
 	if (Floating != d->IsFloatingTopLevel)
 	{
 		d->IsFloatingTopLevel = Floating;
