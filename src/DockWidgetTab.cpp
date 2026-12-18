@@ -150,7 +150,7 @@ struct DockWidgetTabPrivate
 		bool DockWidgetClosable = DockWidget->features().testFlag(CDockWidget::DockWidgetClosable);
 		bool ActiveTabHasCloseButton = testConfigFlag(CDockManager::ActiveTabHasCloseButton);
 		bool AllTabsHaveCloseButton = testConfigFlag(CDockManager::AllTabsHaveCloseButton);
-		bool TabHasCloseButton = (ActiveTabHasCloseButton && active) | AllTabsHaveCloseButton;
+		bool TabHasCloseButton = (ActiveTabHasCloseButton && active) || AllTabsHaveCloseButton;
 		CloseButton->setVisible(DockWidgetClosable && TabHasCloseButton);
 	}
 
@@ -606,7 +606,7 @@ void CDockWidgetTab::contextMenuEvent(QContextMenuEvent* ev)
 QMenu* CDockWidgetTab::buildContextMenu(QMenu *Menu)
 {
     if (Menu == nullptr) {
-        Menu = new QMenu(this);
+        Menu = new QMenu(this->window());
     }
     
     ADS_PRINT("CDockWidgetTab::buildContextMenu");
