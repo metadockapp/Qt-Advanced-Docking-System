@@ -51,7 +51,7 @@ namespace ads
 //============================================================================
 
 SplitterOverlay::SplitterOverlay(CDockSplitterHandle* handle, QWidget* parent)
-	: QWidget(parent, Qt::Tool | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint | Qt::BypassWindowManagerHint),
+	: QWidget(parent, Qt::Tool | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint | Qt::BypassWindowManagerHint | Qt::WindowDoesNotAcceptFocus),
 	  handle(handle)
 {
 	this->setAttribute(Qt::WA_TranslucentBackground);
@@ -77,8 +77,10 @@ SplitterOverlay::SplitterOverlay(CDockSplitterHandle* handle, QWidget* parent)
 		SetLayeredWindowAttributes(hwnd, 0, 255, LWA_ALPHA);
 	}
 
-	// Temporarily hide all native child windows
-	this->hideNativeWindows();
+	// Deferred splitter drags only move the overlay until release.
+	if (this->handle->opaqueResize()) {
+		this->hideNativeWindows();
+	}
 #endif
 }
 
@@ -95,7 +97,13 @@ SplitterOverlay::~SplitterOverlay()
 //============================================================================
 BOOL CALLBACK SplitterOverlay::EnumChildProc(HWND hwnd, LPARAM lParam)
 {
-	SplitterOverlay* overlay = reinterpret_cast<SplitterOverlay*>(lParam);
+	// External Chromium apps also use Chrome_* classes. Hiding them can suspend painting.
+	DWORD processId = 0;
+	::GetWindowThreadProcessId(hwnd, &processId);
+	if (processId != ::GetCurrentProcessId()) {
+		return TRUE;
+	}
+	QPointer<SplitterOverlay> overlay = reinterpret_cast<SplitterOverlay*>(lParam);
 
 	// Check if this is a visible native window (not a Qt widget window)
 	if (IsWindowVisible(hwnd)) {
@@ -234,15 +242,24 @@ void CDockSplitterHandle::createOverlay()
 //============================================================================
 void CDockSplitterHandle::destroyOverlay()
 {
-	if (this->overlay) {
+	QPointer<SplitterOverlay> current = this->overlay;
+	this->overlay = nullptr;
+	if (current) {
 #ifdef Q_OS_WIN
-		this->overlay->restoreNativeWindows();
+		current->restoreNativeWindows();
 #endif
 		// Hidden now: until the deferred delete runs it must not paint through a dangling handle.
-		this->overlay->hide();
-		this->overlay->deleteLater();
-		this->overlay = nullptr;
+		current->hide();
+		current->deleteLater();
 	}
+}
+
+bool CDockSplitterHandle::event(QEvent *event)
+{
+	if (event->type() == QEvent::WindowDeactivate || event->type() == QEvent::UngrabMouse) {
+		this->destroyOverlay();
+	}
+	return QSplitterHandle::event(event);
 }
 
 //============================================================================

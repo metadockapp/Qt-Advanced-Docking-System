@@ -30,6 +30,7 @@
 //                                   INCLUDES
 //============================================================================
 #include <QSplitter>
+#include <QPointer>
 #include <QSplitterHandle>
 #include <vector>
 
@@ -79,7 +80,7 @@ class ADS_EXPORT CDockSplitterHandle : public QSplitterHandle
 	Q_OBJECT
 	friend class SplitterOverlay;
 private:
-	SplitterOverlay* overlay;
+	QPointer<SplitterOverlay> overlay;
 	void createOverlay();
 	void destroyOverlay();
 
@@ -88,6 +89,7 @@ public:
 	~CDockSplitterHandle() override;
 
 protected:
+	bool event(QEvent *event) override;
 	void mousePressEvent(QMouseEvent *event) override;
 	void mouseMoveEvent(QMouseEvent *event) override;
 	void mouseReleaseEvent(QMouseEvent *event) override;
